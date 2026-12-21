@@ -1,5 +1,6 @@
 import { applyAct, type Write } from "./apply";
-import { seedQuests, SEED_CARDS } from "./curriculum";
+import { seedQuests, SEED_CARDS, PLAN_START } from "./curriculum";
+import { addDays } from "./engine";
 import { DEMO_TODAY, makeDemo } from "./demo";
 import { todayISO } from "./engine";
 import type { Act, Data } from "./types";
@@ -24,6 +25,12 @@ const bool = (v: unknown) => v === true || String(v).toUpperCase() === "TRUE";
 
 type Raw = Record<string, Record<string, unknown>[]>;
 
+// Keep the first row for each id, so a duplicated row in the sheet never shows twice.
+function uniq<T extends { id: string }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => r.id && !seen.has(r.id) && (seen.add(r.id), true));
+}
+
 export function fromSheet(raw: Raw): Data {
   const quests = (raw.quests || []).map((r) => ({
     id: str(r.id), week: num(r.week), type: str(r.type) as Data["quests"][number]["type"], title: str(r.title),
@@ -34,7 +41,7 @@ export function fromSheet(raw: Raw): Data {
     next: str(r.next), interval: num(r.interval) || 3, reviews: num(r.reviews),
   }));
   return {
-    quests, cards,
+    quests: uniq(quests), cards: uniq(cards),
     proofs: (raw.proofs || []).map((r) => ({ date: str(r.date), week: num(r.week), questId: str(r.questId), file: str(r.file), checks: str(r.checks), result: (str(r.result) || "passed") as "passed", feedback: str(r.feedback) })),
     xp: (raw.xp_log || []).map((r) => ({ date: str(r.date), what: str(r.what), proof: str(r.proof), xp: num(r.xp) })),
     activity: (raw.activity || []).map((r) => ({ date: str(r.date), time: str(r.time), kind: str(r.kind), detail: str(r.detail) })),
@@ -53,8 +60,8 @@ async function sheetList(): Promise<Data> {
   // First run: the sheet is empty, so fill in the 12-week plan and the starter cards.
   if (!data.quests.length || !data.cards.length) {
     const writes: Write[] = [];
-    if (!data.quests.length) seedQuests().forEach((q) => { writes.push({ op: "append", tab: "quests", row: q }); data.quests.push(q); });
-    if (!data.cards.length) SEED_CARDS.forEach((c) => { const card = { ...c, next: todayISO(), interval: 3, reviews: 0 }; writes.push({ op: "append", tab: "cards", row: card }); data.cards.push(card); });
+    if (!data.quests.length) seedQuests().forEach((q) => { writes.push({ op: "upsert", tab: "quests", key: "id", row: q }); data.quests.push(q); });
+    if (!data.cards.length) SEED_CARDS.forEach((c, i) => { const start = PLAN_START > todayISO() ? PLAN_START : todayISO(); const card = { ...c, next: addDays(start, Math.floor(i / 2)), interval: 3, reviews: 0 }; writes.push({ op: "upsert", tab: "cards", key: "id", row: card }); data.cards.push(card); });
     await sheetWrite(writes);
   }
   return data;

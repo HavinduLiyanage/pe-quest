@@ -19,11 +19,11 @@ test("plan has 12 weeks and every week ends with an earn task", () => {
   assert.equal(new Set(q.map((x) => x.id)).size, q.length, "ids are unique");
 });
 
-test("weekOf counts from 28 December 2026", () => {
-  assert.equal(weekOf("2026-12-20"), 1);
-  assert.equal(weekOf("2026-12-28"), 1);
-  assert.equal(weekOf("2027-01-03"), 1);
-  assert.equal(weekOf("2027-01-04"), 2);
+test("weekOf counts from 23 December 2026", () => {
+  assert.equal(weekOf("2026-12-15"), 1);
+  assert.equal(weekOf("2026-12-23"), 1);
+  assert.equal(weekOf("2026-12-29"), 1);
+  assert.equal(weekOf("2026-12-30"), 2);
   assert.equal(weekOf(DEMO_TODAY), 4);
   assert.equal(weekOf("2028-01-01"), 12);
 });
@@ -33,28 +33,28 @@ test("levels need 500 XP each", () => {
 });
 
 test("spaced review: try again is tomorrow, got it waits longer each time", () => {
-  const c = { id: "x", topic: "t", q: "", a: "", why: "", next: "2027-01-01", interval: 3, reviews: 0 };
-  assert.equal(schedule(c, false, "2027-01-01").next, "2027-01-02");
-  const a = schedule(c, true, "2027-01-01");
-  assert.equal(a.next, "2027-01-04");
-  const b = schedule(a, true, "2027-01-04");
-  assert.ok(daysAfter("2027-01-04", b.next) > 3);
-  assert.equal(dueCards([c, a], "2027-01-02").length, 1);
+  const c = { id: "x", topic: "t", q: "", a: "", why: "", next: "2026-12-27", interval: 3, reviews: 0 };
+  assert.equal(schedule(c, false, "2026-12-27").next, "2026-12-28");
+  const a = schedule(c, true, "2026-12-27");
+  assert.equal(a.next, "2026-12-30");
+  const b = schedule(a, true, "2026-12-30");
+  assert.ok(daysAfter("2026-12-30", b.next) > 3);
+  assert.equal(dueCards([c, a], "2026-12-28").length, 1);
 });
 function daysAfter(a: string, b: string) { return (Date.parse(b) - Date.parse(a)) / 86_400_000; }
 
 test("streak: a freeze covers one missed day, two missed days in a row break it", () => {
   const act = (dates: string[]) => dates.map((date) => ({ date, time: "07:00", kind: "review", detail: "x: got it" }));
   // Studied 18, 19, 21, 22. Missed 20 (frozen).
-  const s = streak(act(["2027-01-18", "2027-01-19", "2027-01-21", "2027-01-22"]), "2027-01-22");
+  const s = streak(act(["2027-01-13", "2027-01-14", "2027-01-16", "2027-01-17"]), "2027-01-17");
   assert.equal(s.days, 5);
-  assert.deepEqual(s.frozen, ["2027-01-20"]);
+  assert.deepEqual(s.frozen, ["2027-01-15"]);
   assert.equal(s.freezesLeft, 1);
   // Missed 13 and 14: the run from 15 counts, 13 and 14 do not.
-  const t = streak(act(["2027-01-12", "2027-01-15", "2027-01-16"]), "2027-01-16");
+  const t = streak(act(["2027-01-07", "2027-01-10", "2027-01-11"]), "2027-01-11");
   assert.equal(t.days, 2);
   // Today not studied yet does not break the streak.
-  assert.equal(streak(act(["2027-01-21"]), "2027-01-22").days, 1);
+  assert.equal(streak(act(["2027-01-16"]), "2027-01-17").days, 1);
 });
 
 test("demo data matches the design: week 4, 3 of 5 tasks, 5 cards due", () => {
@@ -118,10 +118,10 @@ test("check-in needs at least one task and saves one row per week", () => {
 
 test("sheet rows (all text) read back as the right types", () => {
   const data = fromSheet({
-    quests: [{ id: "w01-1", week: "1", type: "learn", title: "T", xp: "20", status: "done", doneAt: "2027-01-01", proof: "p" }],
-    cards: [{ id: "c1", topic: "t", q: "q", a: "a", why: "w", next: "2027-01-02", interval: "", reviews: "2" }],
-    xp_log: [{ date: "2027-01-01", what: "T", proof: "p", xp: "20" }],
-    checkins: [{ week: "1", date: "2027-01-03", studyDays: "5", cardsRight: "80", plan: "A | B", duet: "TRUE", note: "" }],
+    quests: [{ id: "w01-1", week: "1", type: "learn", title: "T", xp: "20", status: "done", doneAt: "2026-12-27", proof: "p" }],
+    cards: [{ id: "c1", topic: "t", q: "q", a: "a", why: "w", next: "2026-12-28", interval: "", reviews: "2" }],
+    xp_log: [{ date: "2026-12-27", what: "T", proof: "p", xp: "20" }],
+    checkins: [{ week: "1", date: "2026-12-29", studyDays: "5", cardsRight: "80", plan: "A | B", duet: "TRUE", note: "" }],
   });
   assert.equal(data.quests[0].week, 1);
   assert.equal(data.cards[0].interval, 3);

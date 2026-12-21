@@ -1,7 +1,7 @@
 import type { Card, Quest, QuestType } from "./types";
 
 // The plan starts on Monday 28 December 2026. Week 1 is 28 Dec to 3 Jan.
-export const PLAN_START = "2026-12-28";
+export const PLAN_START = "2026-12-23";
 
 export const WEEKS: { title: string; tasks: string[]; money: string }[] = [
   { title: "Finance fundamentals", tasks: ["Read a set of accounts", "Identify assets, debt and equity", "Build an opening balance sheet"], money: "Set up your Upwork profile" },
